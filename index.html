@@ -1,0 +1,296 @@
+import React, { useState, useEffect } from 'react';
+import { Camera, MapPin, X, Info, Navigation, Home, Sparkles, Layout, MousePointer2 } from 'lucide-react';
+
+const App = () => {
+  const [bgImage, setBgImage] = useState(null);
+  const [activeInfo, setActiveInfo] = useState(null);
+  const [imageSize, setImageSize] = useState({ width: 0, height: 0, left: 0, top: 0 });
+  const [showGuide, setShowGuide] = useState(true);
+
+  // 建築座標與基礎資料
+  const landmarks = [
+    {
+      id: 0,
+      top: 52,
+      left: 32,
+      title: "NTC 國家商貿中心 (竹筍大樓)",
+      desc: "獨特的流線型尖頂設計，像是一支矗立在城市裡的巨大發光金筍。",
+      function: "商業辦公利用。這是一棟「商辦大樓」，提供許多公司進駐辦公。",
+      question: "為什麼都市的建築要蓋得這麼有特色？除了辦公，它還能代表什麼意義？",
+      type: "commercial"
+    },
+    {
+      id: 1,
+      top: 50.5,
+      left: 42.2,
+      title: "聯聚中雍大廈 (中心地標)",
+      desc: "台中目前最高的建築物之一，結構方正雄偉，象徵繁榮的中心。",
+      function: "複合式辦公空間。都市土地昂貴，透過往天空發展（高層化）來節省空間。",
+      question: "如果這棟樓蓋在鄉村的田中間，你覺得適不適合？為什麼？",
+      type: "commercial"
+    },
+    {
+      id: 4,
+      top: 54,
+      left: 51.5,
+      title: "七期核心住宅群",
+      desc: "位於中心地標旁，燈火細碎且密集，展現出高度集約的城市生活方式。",
+      function: "居住利用。這些後來興建的高層住宅，透過垂直空間解決大量的人口居住需求。",
+      question: "住宅區的燈火跟旁邊的辦公大樓有什麼不同？哪一個感覺比較溫暖？",
+      type: "residential"
+    },
+    {
+      id: 5,
+      top: 58,
+      left: 80,
+      title: "右側舊式與新興住宅對比",
+      desc: "畫面右側可見原本低矮的房舍散佈，而新建的住宅大樓則突兀地高聳站立。",
+      function: "新舊並存的居住空間。原本此地建築多為矮小房舍，隨都市計畫推動，後續開發的建築才變得高大。",
+      question: "為什麼後來蓋的房子要蓋得比以前的房子高那麼多？這跟土地價格有關係嗎？",
+      type: "residential"
+    },
+    {
+      id: 3,
+      top: 66,
+      left: 41,
+      title: "台74線快速道路 (交通大脈)",
+      desc: "畫面下方橫向延展的發光線條，由密集的車燈交織而成。",
+      function: "交通運輸利用。高架道路讓都市人能快速往返不同地區，支撐商業活動。",
+      question: "如果沒有這條「發光的路」，人們住在這些大樓裡會遇到什麼交通問題？",
+      isRoad: true,
+      type: "transport"
+    }
+  ];
+
+  const updateImageBounds = () => {
+    const img = document.getElementById('main-bg-img');
+    if (!img || !img.complete) return;
+    const container = img.parentElement;
+    const cw = container.clientWidth;
+    const ch = container.clientHeight;
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const containerAspect = cw / ch;
+    const imageAspect = iw / ih;
+    let rw, rh, rl, rt;
+    if (containerAspect > imageAspect) {
+      rh = ch; rw = rh * imageAspect; rl = (cw - rw) / 2; rt = 0;
+    } else {
+      rw = cw; rh = rw / imageAspect; rl = 0; rt = (ch - rh) / 2;
+    }
+    setImageSize({ width: rw, height: rh, left: rl, top: rt });
+  };
+
+  useEffect(() => {
+    window.addEventListener('resize', updateImageBounds);
+    return () => window.removeEventListener('resize', updateImageBounds);
+  }, [bgImage]);
+
+  const handleImageUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setBgImage(e.target.result);
+        setShowGuide(false);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  return (
+    <div className="relative w-full h-screen bg-slate-950 overflow-hidden font-sans text-slate-100">
+      
+      {/* 頂部玻璃質感標題欄 */}
+      <div className="absolute top-0 left-0 right-0 z-50 p-6 flex justify-between items-start pointer-events-none">
+        <div className="bg-slate-900/40 backdrop-blur-xl p-6 rounded-3xl border border-white/10 shadow-2xl pointer-events-auto">
+          <div className="flex items-center gap-3">
+            <div className="bg-yellow-400 p-2 rounded-xl shadow-[0_0_15px_rgba(250,204,21,0.4)]">
+              <Layout size={20} className="text-slate-900" />
+            </div>
+            <div>
+              <h1 className="text-xl md:text-2xl font-black text-white tracking-tight leading-none">
+                台中都市空間利用觀察
+              </h1>
+              <p className="text-xs text-slate-400 mt-1.5 font-medium flex items-center gap-1">
+                <MousePointer2 size={12} /> 點擊標記點探索「新舊並存」的建築故事
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {bgImage && (
+          <button 
+            onClick={() => {setBgImage(null); setShowGuide(true);}}
+            className="bg-white/5 hover:bg-white/10 backdrop-blur-md text-[11px] font-bold text-white px-5 py-3 rounded-2xl border border-white/10 transition-all pointer-events-auto active:scale-95"
+          >
+            更換照片
+          </button>
+        )}
+      </div>
+
+      {/* 主內容區 */}
+      {bgImage ? (
+        <div className="relative w-full h-full flex items-center justify-center bg-black">
+          <img 
+            id="main-bg-img"
+            src={bgImage} 
+            className="w-full h-full object-contain opacity-90 transition-opacity duration-700" 
+            alt="Taichung Night View"
+            onLoad={updateImageBounds}
+          />
+          
+          <div 
+            className="absolute pointer-events-none"
+            style={{
+              width: `${imageSize.width}px`,
+              height: `${imageSize.height}px`,
+              left: `${imageSize.left}px`,
+              top: `${imageSize.top}px`
+            }}
+          >
+            {landmarks.map((poi) => (
+              <button
+                key={poi.id}
+                className="absolute pointer-events-auto group"
+                style={{ top: `${poi.top}%`, left: `${poi.left}%`, transform: 'translate(-50%, -50%)' }}
+                onClick={() => setActiveInfo(poi)}
+              >
+                <div className="relative flex items-center justify-center">
+                  <div className={`absolute w-14 h-14 rounded-full animate-ping duration-[3s] ${
+                    poi.isRoad ? 'bg-blue-400/20' : 
+                    poi.type === 'residential' ? 'bg-emerald-400/20' : 'bg-yellow-400/20'
+                  }`} />
+                  
+                  <div className={`w-10 h-10 rounded-full border-2 border-white/50 flex items-center justify-center shadow-2xl transition-all group-hover:scale-125 group-hover:border-white ${
+                    poi.isRoad ? 'bg-blue-500 shadow-blue-500/50' : 
+                    poi.type === 'residential' ? 'bg-emerald-500 shadow-emerald-500/50' : 'bg-yellow-400 shadow-yellow-400/50'
+                  }`}>
+                    {poi.isRoad ? (
+                      <Navigation size={18} className="text-white fill-white rotate-45" />
+                    ) : poi.type === 'residential' ? (
+                      <Home size={18} className="text-black" />
+                    ) : (
+                      <Sparkles size={18} className="text-black" />
+                    )}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        /* 歡迎與上傳區 */
+        <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-gradient-to-b from-slate-900 to-black">
+          <div className="relative mb-12">
+            <div className="absolute inset-0 bg-yellow-400/20 blur-[60px] rounded-full"></div>
+            <div className="relative w-32 h-32 bg-slate-800 rounded-[3rem] flex items-center justify-center border border-white/10 shadow-2xl">
+              <Camera size={56} className="text-yellow-400" />
+            </div>
+          </div>
+          
+          <div className="text-center max-w-lg mb-12">
+            <h3 className="text-3xl font-black mb-4 text-white">開啟您的都市地理實驗室</h3>
+            <p className="text-slate-400 leading-relaxed">
+              這是一個專為地理與社會課程設計的互動網頁。請上傳一張從望高寮俯瞰七期的夜景照片，我們將標記關鍵建築，探索現代都市的空間利用。
+            </p>
+          </div>
+
+          <label className="group relative">
+            <div className="absolute inset-0 bg-yellow-400 blur-xl opacity-20 group-hover:opacity-40 transition-opacity"></div>
+            <div className="relative bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-black py-5 px-16 rounded-2xl cursor-pointer transition-all flex items-center gap-3 active:scale-95 shadow-xl">
+              <Camera size={20} />
+              選擇觀察圖片
+              <input type="file" className="hidden" onChange={handleImageUpload} accept="image/*" />
+            </div>
+          </label>
+          
+          <p className="mt-8 text-slate-500 text-xs font-bold uppercase tracking-widest">
+            互動式教學工具 · 國小社會科輔助教材
+          </p>
+        </div>
+      )}
+
+      {/* 資訊顯示面板 (改為側邊抽屜或中心彈窗) */}
+      {activeInfo && (
+        <div className="absolute inset-0 z-[60] flex items-center justify-center p-4 md:p-8 bg-black/60 backdrop-blur-sm transition-all" onClick={() => setActiveInfo(null)}>
+          <div 
+            className="w-full max-w-2xl bg-slate-900 border border-white/10 rounded-[2.5rem] overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] animate-in zoom-in-95 duration-300 max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 面板標題 */}
+            <div className={`p-8 border-b border-white/5 flex justify-between items-center bg-gradient-to-br ${
+              activeInfo.isRoad ? 'from-blue-500/20' :
+              activeInfo.type === 'residential' ? 'from-emerald-500/20' : 'from-yellow-500/20'
+            } to-transparent`}>
+              <div className="flex items-center gap-5">
+                <div className={`${
+                  activeInfo.isRoad ? 'bg-blue-500' :
+                  activeInfo.type === 'residential' ? 'bg-emerald-500' : 'bg-yellow-400'
+                } p-4 rounded-2xl shadow-xl`}>
+                  {activeInfo.isRoad ? <Navigation size={28} className="text-white fill-white rotate-45" /> : 
+                   activeInfo.type === 'residential' ? <Home size={28} className="text-black" /> : 
+                   <MapPin size={28} className="text-black" />}
+                </div>
+                <div>
+                  <h2 className="text-2xl font-black text-white">{activeInfo.title}</h2>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="px-2 py-0.5 rounded-md bg-white/5 text-[10px] font-bold text-slate-400 uppercase tracking-tighter border border-white/5">
+                      {activeInfo.isRoad ? "交通基礎設施" : "都市土地利用"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button onClick={() => setActiveInfo(null)} className="p-3 hover:bg-white/5 rounded-full text-slate-500 transition-colors">
+                <X size={32} />
+              </button>
+            </div>
+            
+            {/* 面板內容 */}
+            <div className="flex-1 overflow-y-auto p-8 space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-blue-400 font-bold text-xs uppercase tracking-widest">
+                    <Camera size={14} /> 視覺觀察報告
+                  </div>
+                  <p className="text-slate-200 leading-relaxed font-medium">{activeInfo.desc}</p>
+                </div>
+                
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-widest">
+                    <Info size={14} /> 空間利用功能
+                  </div>
+                  <p className="text-slate-200 leading-relaxed font-medium">{activeInfo.function}</p>
+                </div>
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 bg-yellow-400/5 blur-xl rounded-3xl"></div>
+                <div className="relative bg-slate-800/50 p-6 rounded-3xl border border-yellow-400/20 shadow-inner">
+                  <div className="flex items-center gap-2 mb-3 text-yellow-400 font-black text-xs uppercase tracking-widest">
+                    <Sparkles size={16} /> 互動思考時間
+                  </div>
+                  <p className="text-lg text-yellow-50 font-bold leading-snug">
+                    「{activeInfo.question}」
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 面板底部 */}
+            <div className="p-6 bg-slate-950/50 border-t border-white/5 text-center">
+              <button 
+                onClick={() => setActiveInfo(null)}
+                className="text-sm text-slate-500 font-bold hover:text-slate-300 transition-colors flex items-center justify-center gap-2 w-full"
+              >
+                關閉面板並繼續觀察
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;
